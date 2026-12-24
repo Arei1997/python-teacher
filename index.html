@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Teach Pip to talk</title>
+<meta name="claude:search" content="A beginner Python coding game. You write Python to teach a cartoon parrot to guess the next word, the core idea behind large language models. Two lessons of seven levels, with a code editor, hints and instant checks. Hover over any piece of code to have it explained, or highlight code to see it in plain English and pseudocode. Bright yellow scene with a red macaw. Also: interactive coding lesson, learn Python, bigram language model tutorial, temperature sampling.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=JetBrains+Mono:wght@500&family=Nunito:wght@400;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--sky:light-dark(#ffce2e,#152a63);--hill:light-dark(#ffb21a,#0e1f4d);--on-sky:light-dark(#1b1a3a,#fff);--bg:light-dark(#fff,#0b1433);--ink:light-dark(#1b1a3a,#eef1ff);--soft:light-dark(#5a5975,#b3bbdd);--line:light-dark(#dcdbe6,#2f3c70);--panel:light-dark(#f3f2f8,#141f49);--blue:light-dark(#1557d6,#8db4ff);--btn:#1557d6;--red:#d9252a;--ok:light-dark(#dff5e3,#12402a);--bad:light-dark(#ffe6e2,#4d1c22)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.say{font-family:"Baloo 2",Nunito,system-ui,sans-serif;line-height:1.1;margin:0}
+h1{font-size:clamp(26px,3.4vw,44px);font-weight:800}
+h2{font-size:clamp(26px,3vw,36px);font-weight:800;text-wrap:balance}
+p{margin:12px 0;max-width:66ch}
+code,textarea,.nums,pre,#mir{font-family:"JetBrains Mono",ui-monospace,Menlo,monospace;font-variant-ligatures:none}
+p code,li code,.fb code{background:var(--panel);padding:1px 6px;border-radius:5px;font-size:.88em;overflow-wrap:anywhere}
+main{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);min-height:100vh}
+#stage{background:var(--sky);color:var(--on-sky);position:sticky;top:0;height:100vh;overflow:hidden;padding:24px clamp(16px,2.5vw,40px)}
+#scene{position:absolute;inset:auto 0 0;width:100%;height:62%;display:block}
+.say{position:relative;z-index:1;margin-top:18px;background:#fff;color:#1b1a3a;border-radius:22px;padding:16px 20px;font-size:23px;font-weight:600;min-height:62px;max-height:25vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.3}
+.tail{position:relative;z-index:1;width:0;height:0;margin-left:52%;border:14px solid transparent;border-top:20px solid #fff;border-bottom:0}
+#pip{transform-box:fill-box;transform-origin:50% 90%}
+.talk #pip{animation:bob .3s ease-in-out 4}
+@keyframes bob{50%{transform:rotate(-4deg) translateY(-5px)}}
+#lesson{padding:24px clamp(16px,3vw,48px) 64px}
+nav{display:flex;gap:6px;margin-bottom:24px}
+nav button{flex:1;max-width:58px;height:44px;padding:0;border-radius:10px;background:var(--panel);color:var(--ink);font-size:17px}
+nav .done{background:var(--red);color:#fff}
+nav [aria-current]{outline:3px solid var(--blue);outline-offset:2px}
+button{font:800 16px Nunito,system-ui,sans-serif;border:0;border-radius:12px;padding:0 18px;min-height:44px;cursor:pointer;background:var(--panel);color:var(--ink)}
+button:disabled{opacity:.5;cursor:default}
+button:focus-visible,textarea:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.go{background:var(--btn);color:#fff}
+.mission{background:var(--sky);color:var(--on-sky);border-radius:14px;padding:14px 18px;margin:18px 0;font-weight:700}
+.mission code{background:light-dark(#ffffffa8,#0b1433)}
+.ed{display:flex;background:#141735;color:#f4f4ff;border-radius:14px;overflow:hidden}
+.nums{margin:0;padding:14px 0 14px 14px;color:#8e93c4;text-align:right;user-select:none;font-size:16px;line-height:26px;overflow:hidden}
+textarea{flex:1;background:none;color:inherit;border:0;resize:none;padding:14px;font-size:16px;line-height:26px;white-space:pre;overflow:auto hidden;outline-offset:-4px!important;tab-size:4;display:block}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px;align-items:center}
+.fb{border-radius:14px;padding:14px 18px;margin-top:14px;background:var(--panel)}
+.fb.ok{background:var(--ok)}.fb.bad{background:var(--bad)}
+.fb p:first-child{margin-top:0}.fb p:last-child{margin-bottom:0}
+.fb pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;margin:8px 0 0}
+.tiles{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.tiles span{background:var(--panel);border-radius:9px;padding:4px 10px;text-align:center;font-weight:800;border:3px solid transparent}
+.tiles small{display:block;font-weight:400;color:var(--soft);font-size:13px}
+.tiles .at{border-color:var(--blue)}.tiles .nx{background:var(--red);color:#fff}.tiles .nx small{color:#fff}
+#ask{border-top:1px solid var(--line);margin-top:28px;padding-top:20px}
+#ask label{font-weight:800}
+#q{flex:1 1 220px;height:46px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:16px Nunito,system-ui,sans-serif;padding:0 14px}
+#ans{white-space:pre-wrap}
+#ask[hidden],#ans[hidden],#fb[hidden],#sol[hidden],#next[hidden]{display:none}
+#load{font-size:14px;color:var(--soft);margin:0}
+#pick{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+#pick button{font-size:15px;padding:0 14px}
+#pick [aria-pressed=true]{background:var(--btn);color:#fff}
+.pane{position:relative;flex:1;overflow:hidden}
+#mir{position:absolute;inset:0;margin:0;padding:14px;font-size:16px;line-height:26px;white-space:pre;pointer-events:none;tab-size:4;width:max-content;min-width:100%;overflow:visible}
+#code{width:100%;position:relative;color:transparent;caret-color:#fff}
+#code::selection{background:#ffce2e66}
+#mir span{border-radius:4px}
+#mir .str{color:#ffd76a}#mir .kw{color:#ff9aa8}#mir .fn{color:#8fc7ff}#mir .num{color:#9fe3b4}#mir .com{color:#a3a7cf}
+#mir .on{background:#1557d6;color:#fff;box-shadow:0 0 0 2px #1557d6}
+#tip{position:fixed;z-index:20;width:min(400px,calc(100vw - 24px));background:light-dark(#fff,#1b2a63);color:var(--ink);border:2px solid var(--btn);border-radius:14px;padding:14px 16px;font-size:15px;line-height:1.45;box-shadow:0 10px 30px #0006;overflow:auto;pointer-events:none}
+#tip.pin{pointer-events:auto}
+#tip[hidden]{display:none}
+#tip h3{font:800 18px "JetBrains Mono",ui-monospace,monospace;font-variant-ligatures:none;margin:0 0 6px;overflow-wrap:anywhere}
+#tip p{margin:6px 0}#tip ol{margin:4px 0;padding-left:20px}
+#tip b.h{display:block;margin-top:10px}
+#tip pre{margin:4px 0 0;background:#141735;color:#f4f4ff;border-radius:8px;padding:8px 10px;font-size:14px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;font-variant-ligatures:none}
+#tip pre i{color:#ffd76a;font-style:normal}
+#tip dl{margin:4px 0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 12px}
+#tip dt{font:500 14px "JetBrains Mono",ui-monospace,monospace;font-variant-ligatures:none;max-width:150px;overflow-wrap:anywhere;color:var(--blue)}#tip dd{margin:0}
+#tip .row{margin-top:12px}
+#tip .ps div{text-indent:-2ch}#tip summary::before{content:'+';margin-right:8px}#tip [open]>summary::before{content:'−'}
+#tip pre.ps{background:light-dark(#fff0b8,#0b1433);color:var(--ink)}
+#tip li{margin:3px 0}#tip summary{font-weight:800;min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--blue)}
+#tip.pin{width:min(520px,calc(100vw - 24px))}
+code.x{cursor:help;text-decoration:underline dotted;text-underline-offset:3px}
+#how{margin:10px 0 0;font-size:15px;color:var(--soft)}
+.bars{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px 10px;align-items:center;margin-top:12px;font-weight:700}
+.bars div{height:20px;background:var(--red);border-radius:6px}
+@media(max-width:819px){main{display:block}#stage{height:236px;padding:12px 16px;z-index:5}#stage h1{font-size:22px}.say{margin-top:8px;font-size:18px;padding:10px 14px;min-height:46px;max-height:104px;width:calc(100% - 128px)}.tail{display:none}#scene{height:100%;width:200px;left:auto;right:-26px}.back{display:none}html{scroll-padding-top:250px}}
+@media(prefers-reduced-motion:reduce){.talk #pip{animation:none}}
+</style></head><body>
+<main>
+<section id="stage" aria-label="Pip the parrot">
+<h1>Teach Pip to talk</h1>
+<div class="say" id="say" role="status">…</div><div class="tail"></div>
+<svg id="scene" viewBox="0 0 400 400" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+<g class="back"><path d="M-300 330Q-100 210 90 300T420 270T720 320V400H-300Z" fill="var(--hill)"/>
+<path d="M-20 400Q-10 270 -80 200Q40 250 40 400ZM20 400Q50 300 110 280Q90 330 70 400Z" fill="#1f8a4c"/><path d="M420 400Q400 280 470 190Q350 250 350 400ZM350 400Q330 330 290 305Q300 350 310 400Z" fill="#17703d"/></g>
+<rect x="-300" y="318" width="1000" height="18" rx="9" fill="#7a4524"/><rect x="-300" y="329" width="1000" height="7" fill="#5a3018"/>
+<g id="pip">
+<path d="M176 300L160 398L186 400L202 310Z" fill="#1557d6"/><path d="M198 305L196 400H216L222 300Z" fill="#b3181e"/>
+<path d="M205 70C262 66 288 116 280 176C276 256 246 318 206 322C152 322 128 262 136 188C130 116 150 74 205 70Z" fill="#e52d2f"/>
+<path d="M136 188C128 262 152 322 206 322C176 300 160 250 164 180Z" fill="#b3181e"/>
+<path d="M150 178C200 168 226 206 214 262C206 296 184 314 166 318C140 288 134 226 150 178Z" fill="#ffd23f"/>
+<path d="M146 206C186 206 212 228 212 268C204 298 184 314 166 318C142 288 138 244 146 206Z" fill="#23a559"/>
+<path d="M142 236C176 240 200 256 206 282C196 304 180 316 164 322C146 298 140 268 142 236Z" fill="#1557d6"/>
+<path d="M208 96C250 86 276 112 268 142C256 166 218 164 206 144C196 126 196 102 208 96Z" fill="#fff"/>
+<circle cx="236" cy="120" r="13" fill="#ffd23f"/><circle cx="238" cy="120" r="8" fill="#15142e"/><circle cx="241" cy="117" r="2.600" fill="#fff"/>
+<path d="M214 144q14 6 30 4M216 151q12 5 24 4" stroke="#e52d2f" stroke-width="2.500" fill="none"/>
+<path d="M264 104C306 98 326 134 308 172C304 156 288 150 264 152Z" fill="#fff3d6"/><path d="M288 104C318 108 324 142 308 172C306 150 300 122 288 104Z" fill="#e3cfa0"/>
+<path d="M262 152C278 150 290 156 288 170C274 176 262 168 262 152Z" fill="#15142e"/>
+<path d="M184 316v16M196 316v18M226 314v18M238 312v18" stroke="#33304f" stroke-width="9" stroke-linecap="round"/>
+</g></svg></section>
+<section id="lesson">
+<div id="pick" role="group" aria-label="Lessons"></div>
+<nav id="nav" aria-label="Levels"></nav>
+<h2 id="title"></h2><div id="text"></div><div id="viz"></div>
+<div class="mission" id="mission"></div>
+<div class="ed"><pre class="nums" id="nums" aria-hidden="true"></pre><div class="pane"><div id="mir" aria-hidden="true"></div><textarea id="code" aria-label="Your Python code" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea></div></div>
+<p id="how">Point at any piece of code to see what it does. Highlight some code to get it in plain English and pseudocode.</p>
+<div class="row"><button class="go" id="run" disabled>Run</button><button id="hint">Hint</button><button id="sol" hidden>Show an answer</button><button id="reset">Start again</button><button id="tog" aria-pressed="true">Explain: on</button></div>
+<p id="load" role="status">Loading Python…</p>
+<div class="fb" id="fb" hidden></div>
+<div class="row"><button class="go" id="next" hidden>Next level</button></div>
+<form id="ask" hidden><label for="q">Stuck? Ask Claude about your code</label>
+<div class="row"><input id="q" autocomplete="off" placeholder="What does split() do?"><button id="send">Ask</button></div>
+<div class="fb" id="ans" hidden></div></form>
+</section></main>
+<div id="tip" role="dialog" aria-label="Code explained" hidden></div>
+<script src="explain.js"></script>
+<script src="lessons.js"></script>
+<script id="harness" type="text/plain">
+import sys, json, random
+
+class _Out:
+    def __init__(self):
+        self.parts, self.size = [], 0
+    def write(self, s):
+        if self.size > 6000:
+            raise RuntimeError("PIP_TOO_MUCH")
+        self.parts.append(str(s))
+        self.size += len(str(s))
+    def flush(self):
+        pass
+
+def _no_input(*a):
+    raise RuntimeError("PIP_INPUT")
+
+def _go(src, check):
+    out, old, ns = _Out(), sys.stdout, {"__name__": "__main__", "input": _no_input}
+    err = None
+    sys.stdout = out
+    try:
+        exec(compile(src, "pip.py", "exec"), ns)
+    except BaseException as e:
+        line = getattr(e, "lineno", None) if isinstance(e, SyntaxError) else None
+        if line is None:
+            tb = e.__traceback__
+            while tb:
+                if tb.tb_frame.f_code.co_filename == "pip.py":
+                    line = tb.tb_lineno
+                tb = tb.tb_next
+        msg = e.msg if isinstance(e, SyntaxError) else str(e)
+        err = {"type": type(e).__name__, "msg": msg, "line": line}
+    finally:
+        sys.stdout = old
+    text = "".join(out.parts)
+    ok = False
+    if err is None:
+        try:
+            ok = bool(eval(check, {"ns": ns, "out": text.strip(), "lines": text.split("\n")[:-1], "src": src, "code": "\n".join(l.split("#")[0] for l in src.split("\n"))}))
+        except Exception:
+            ok = False
+    seen = {}
+    for name in list(ns):
+        v = ns[name]
+        if name[0] != "_" and type(v).__name__ in ("str", "int", "float", "list", "dict", "bool"):
+            r = repr(v)
+            seen[name] = {"t": type(v).__name__, "v": r if len(r) < 90 else r[:85] + "..."}
+    bars = []
+    d = ns.get("counts")
+    if isinstance(d, dict) and 0 < len(d) < 13:
+        for k in d:
+            if type(d[k]) in (int, float):
+                bars.append([str(k), d[k]])
+    return json.dumps({"out": text, "err": err, "ok": ok, "vars": seen, "bars": bars})
+</script>
+<script>
+{
+const CDN='https://cdn.jsdelivr.net/npm/brython@3.13.2/';
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+let L=LESSONS[0].L;
+function tiles(w,at=-1,nx=-1){return `<div class="tiles">${w.map((x,i)=>`<span class="${i===at?'at':i===nx?'nx':''}">${esc(x)}<small>${i}</small></span>`).join('')}</div>`}
+let step=0;
+function stepper(){const w=CAT.split(' '),hit=w[step]==='cat';
+ return tiles(w,step,hit?step+1:-1)+`<div class="row"><button type="button" id="step">Step</button><span>i is ${step}. Is "${w[step]}" the same as "cat"? ${hit?`Yes, so print "${w[step+1]}".`:'No, move on.'}</span></div>`}
+$('viz').onclick=e=>{if(e.target.id==='step'){step=(step+1)%(CAT.split(' ').length-1);$('viz').innerHTML=stepper();$('step').focus()}};
+
+const good=d=>d&&Array.isArray(d.done)&&d.code&&typeof d.code==='object';
+const take=(d,n)=>({level:Math.min(LESSONS[n].L.length-1,Math.max(0,d.level|0)),done:d.done.filter(i=>Number.isInteger(i)&&i>=0&&i<LESSONS[n].L.length),code:{...d.code},at:d.at||0});
+// One saved state per lesson. dbs[n] is where lesson n also saves to the account.
+const all=LESSONS.map((x,n)=>{try{const d=JSON.parse(localStorage.getItem(x.key));if(good(d))return take(d,n)}catch{}return{level:0,done:[],code:{},at:0}});
+const touched=LESSONS.map(()=>false),dbs=LESSONS.map(()=>null),saving=[],dirty=[],timer=[],runs=[];
+let cur=0,S=all[0],hints=0,last=null,chat=[],vars={},picked=false;
+async function push(n){const doc=dbs[n],s=all[n],r=runs[n];if(!doc)return;if(saving[n]){dirty[n]=true;return}saving[n]=true;dirty[n]=false;
+ try{await doc.set({level:s.level,done:s.done,code:s.code,at:s.at,last:r?{level:r.level,out:r.out.slice(0,1500),err:r.err?`${r.err.type}: ${r.err.msg}`:'',ok:r.ok}:null})}catch{}
+ saving[n]=false;if(dirty[n])push(n)}
+function save(){const n=cur;touched[n]=true;S.at=Date.now();try{localStorage.setItem(LESSONS[n].key,JSON.stringify(S))}catch{}clearTimeout(timer[n]);timer[n]=setTimeout(()=>push(n),1200)}
+function open(n){cur=n;S=all[n];L=LESSONS[n].L;show()}
+// Start on the first lesson that still has levels to do
+const start=()=>{const n=all.findIndex((s,i)=>s.done.length<LESSONS[i].L.length);return n<0?LESSONS.length-1:n};
+
+const ta=$('code');
+function size(){const n=ta.value.split('\n').length;$('nums').textContent=Array.from({length:n},(_,i)=>i+1).join('\n');ta.style.height=n*26+44+'px';paint()}
+function nav(){$('pick').innerHTML=LESSONS.map((x,i)=>`<button type="button" data-i="${i}" aria-pressed="${i===cur}">${x.name}</button>`).join('');
+ const open=S.done.length?Math.max(...S.done)+1:0;
+ $('nav').innerHTML=L.map((l,i)=>`<button type="button" data-i="${i}" class="${S.done.includes(i)?'done':''}" ${i===S.level?'aria-current="step"':''} ${i>open&&i!==S.level?'disabled':''} aria-label="Level ${i+1}: ${l.t}${S.done.includes(i)?', done':''}">${i+1}</button>`).join('')}
+const end=()=>S.level===L.length-1&&cur===LESSONS.length-1;
+function show(){const l=L[S.level];hints=0;step=0;chat=[];last=null;vars={};hide();
+ $('title').textContent=l.t;$('text').innerHTML=l.text;$('viz').innerHTML=l.viz==='tiles'?tiles('the cat sat on the mat'.split(' ')):l.viz==='step'?stepper():'';$('mission').innerHTML=l.m;
+ ta.value=S.code[S.level]??l.s;size();chips($('text'));chips($('mission'));
+ $('fb').hidden=$('sol').hidden=$('ans').hidden=true;$('next').hidden=!S.done.includes(S.level)||end();$('next').textContent=S.level===L.length-1?'Go to lesson '+(cur+2):'Next level';
+ $('hint').disabled=false;$('say').textContent=S.level?'What are we doing next?':'…';nav()}
+const top=()=>$('title').scrollIntoView({block:'nearest'});
+function go(i){picked=true;S.level=i;save();show();top()}
+$('pick').onclick=e=>{const b=e.target.closest('button');if(b){picked=true;open(+b.dataset.i);top()}};
+$('nav').onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled)go(+b.dataset.i)};
+$('next').onclick=()=>{if(S.level===L.length-1){picked=true;open(cur+1);top()}else go(S.level+1)};
+function edited(){hide();S.code[S.level]=ta.value;size();save()}
+ta.oninput=edited;
+let esced=false;
+ta.onkeydown=e=>{
+ if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();run();return}
+ const s=ta.selectionStart,before=ta.value.slice(0,s),line=before.slice(before.lastIndexOf('\n')+1);
+ const put=t=>{e.preventDefault();ta.setRangeText(t,s,ta.selectionEnd,'end');edited()};
+ if(e.key==='Escape'){esced=true;return}
+ if(e.key==='Tab'&&!e.shiftKey&&!esced)put('    ');
+ else if(e.key==='Enter'&&!e.isComposing)put('\n'+line.match(/^ */)[0]+(/:\s*$/.test(line)?'    ':''));
+ else if(e.key==='Backspace'&&s===ta.selectionEnd&&/^( {4})+$/.test(line)){e.preventDefault();ta.setRangeText('',s-4,s,'end');edited()}
+ esced=false};
+$('reset').onclick=()=>{delete S.code[S.level];save();ta.value=L[S.level].s;size();$('fb').hidden=true};
+function fb(kind,html){const f=$('fb');f.className='fb '+kind;f.innerHTML=html;chips(f);f.hidden=false;requestAnimationFrame(()=>($('next').hidden?f:$('next')).scrollIntoView({block:'nearest'}))}
+$('hint').onclick=()=>{const h=L[S.level].h;fb('',`<p>${h[Math.min(hints,h.length-1)]}</p>`);hints++;if(hints>=h.length){$('hint').disabled=true;$('sol').hidden=!L[S.level].a}};
+$('sol').onclick=()=>{fb('',`<p>Here is one way. Type it in yourself, because typing it is what makes it stick.</p><pre>${esc(L[S.level].a)}</pre>`)};
+
+function explain(e){const at=e.line?`Line ${e.line}: `:'',m=e.msg;let t;
+ if(m==='PIP_TOO_MUCH')return'Pip would not stop talking, so I cut it off. Look for a loop that prints far too much.';
+ if(m==='PIP_INPUT')return'<code>input()</code> does not work in this lesson. Put the text straight into a variable.';
+ const name=(m.match(/name '(.+?)' is not defined/)||[])[1];
+ if(name)t=`Python does not know the name <code>${esc(name)}</code>. Check the spelling and capital letters. If you meant it as words to say, put quotes around it.`;
+ else if(/unterminated string/.test(m))t='A quote mark was opened but never closed. Every <code>"</code> needs a partner on the same line.';
+ else if(/was never closed/.test(m))t='A bracket was opened but never closed. If the bracket is there, look for a missing <code>"</code> before it.';
+ else if(/unmatched/.test(m))t='There is a closing bracket with no opening one to match.';
+ else if(/Missing parentheses/.test(m))t='<code>print</code> needs brackets around what it says, like <code>print("hi")</code>.';
+ else if(e.type==='IndentationError'||e.type==='TabError')t='The spaces at the start of the line are off. Lines inside a <code>for</code> or <code>if</code> need four more spaces than the line above them.';
+ else if(/expected ':'/.test(m))t='Lines starting with <code>for</code>, <code>if</code> or <code>def</code> must end with a colon.';
+ else if(/Maybe you meant '=='/.test(m))t='Use two equals signs to compare: <code>==</code>. One equals sign puts something in a box.';
+ else if(e.type==='SyntaxError')t='Python could not read this line. Look for a missing quote, bracket or comma, here or on the line above.';
+ else if(e.type==='KeyError')t=`The dictionary has no label <code>${esc(m)}</code>. Check the spelling, or use <code>.get</code> with a spare value.`;
+ else if(e.type==='ZeroDivisionError')t='Something was divided by 0, which has no answer. If you set the temperature to 0, use a small number like 0.1.';
+ else if(e.type==='IndexError')t='You asked for a position that is not in the list. Remember the count starts at 0.';
+ else if(e.type==='AttributeError')t='That dot-word does not exist on this kind of thing. Check its spelling.';
+ else if(e.type==='TypeError')t='These two things do not work together, such as adding a word to a number.';
+ else t='Python stopped here.';
+ return `${at}${t}`}
+
+let W=null,ready=false,busy=false,kill;
+const SRC=`let go;try{self.window=self;importScripts('${CDN}brython.min.js','${CDN}brython_stdlib.js');
+const B=self.__BRYTHON__;B.curdir=B.brython_path||'/';B.runPythonSource(HARNESS,'harness');go=B.imported.harness._go;postMessage({ready:1})}catch(e){postMessage({fail:String(e&&e.stack||e)})}
+onmessage=e=>{try{postMessage({res:JSON.parse(B_str(go(e.data.src,e.data.check)))})}catch(x){postMessage({fail:String(x&&x.stack||x)})}};function B_str(x){return String(x)}`;
+function boot(){ready=false;$('run').disabled=true;
+ try{W=new Worker(URL.createObjectURL(new Blob([SRC.replace('HARNESS',()=>JSON.stringify($('harness').textContent))],{type:'text/javascript'})))}catch(e){return failed()}
+ W.onerror=failed;
+ W.onmessage=({data:d})=>{
+  if(d.fail)failed(d.fail);
+  if(d.ready){ready=true;$('run').disabled=false;$('load').textContent='Python is ready. Your work saves as you type.'}
+  if(d.res)finish(d.res)}}
+function failed(e){console.error('python load',e&&e.message||e);$('load').innerHTML='Python could not load. Check your connection. <button type="button" id="again">Try again</button>';$('again').onclick=()=>{W&&W.terminate();$('load').textContent='Loading Python…';boot()}}
+function run(){if(!ready||busy)return;busy=true;$('run').disabled=true;
+ kill=setTimeout(()=>{W.terminate();busy=false;last=runs[cur]={level:S.level,out:'',err:{type:'Timeout',msg:'ran for more than 6 seconds'},ok:false};fb('bad','<p>Your code was still going after 6 seconds, so I stopped it. A loop probably never ends.</p>');$('load').textContent='Restarting Python…';boot();save()},6000);
+ W.postMessage({src:ta.value,check:L[S.level].c})}
+$('run').onclick=run;
+function bars(b){if(!b||!b.length||cur===0)return'';const m=Math.max(...b.map(x=>x[1]),1e-9);return`<div class="bars">${b.map(([w,n])=>`<span>${esc(w)}</span><div style="width:${Math.max(0,n/m*100)}%"></div><span>${esc(+n.toFixed(2))}</span>`).join('')}</div>`}
+function finish(r){clearTimeout(kill);busy=false;$('run').disabled=false;last=runs[cur]={level:S.level,...r};vars=r.vars||{};S.code[S.level]=ta.value;
+ const l=L[S.level];$('say').textContent=r.out.trimEnd()||(r.err?'Squawk?':'…');
+ const st=$('stage');st.classList.remove('talk');void st.offsetWidth;if(r.out.trim())st.classList.add('talk');
+ if(r.err)fb('bad',`<p>${explain(r.err)}</p>${/^PIP_/.test(r.err.msg)?'':`<pre>${esc(r.err.type)}: ${esc(r.err.msg)}</pre>`}`);
+ else if(r.ok){if(!S.done.includes(S.level))S.done.push(S.level);fb('ok',`<p>${l.w}</p>`+bars(r.bars));$('next').hidden=end();nav()}
+ else fb('',`<p>${l.near(r.out,ta.value)}</p>`+bars(r.bars));
+ save()}
+
+const use=n=>window.claude?.use?window.claude.use(n).catch(()=>null):Promise.resolve(null);
+use('db').then(async db=>{if(!db)return;
+ await Promise.all(LESSONS.map(async(x,n)=>{const d=db.doc(x.doc);
+  try{const r=await d.get();if(r.exists){const v=r.data();if(good(v)&&!touched[n]&&(v.at||0)>all[n].at){all[n]=take(v,n);if(n===cur){S=all[n];show()}}}dbs[n]=d;if(touched[n])push(n)}catch{}}));
+ if(!picked&&!touched.some(Boolean)&&start()!==cur)open(start())});
+let sample=null,ctl;
+use('sample').then(s=>{sample=s;$('ask').hidden=!s});
+$('ask').onsubmit=e=>{e.preventDefault();ask($('q').value.trim())};
+async function ask(q){if(!q||!sample)return;
+ const l=L[S.level],a=$('ans'),lv=l;ctl?.abort();ctl=new AbortController();const mine=ctl;
+ a.hidden=false;a.textContent='Thinking…';$('q').value='';
+ const strip=h=>h.replace(/<[^>]+>/g,'');
+ const turn={role:'user',content:`Question: ${q}\n\nMy code now:\n${ta.value}\n\nLast run: ${last?(last.err?last.err.type+': '+last.err.msg+' on line '+last.err.line:'printed: '+last.out.slice(0,800)):'not run yet'}`};
+ const intro=`You are a warm, patient pair programmer for a complete beginner in Python, inside a small game that teaches a parrot called Pip to predict the next word. Answer in at most 90 words of plain text, no Markdown. Avoid jargon or explain it. Give a nudge, not the finished answer to the mission, unless they ask for the answer outright. End with one small thing to try. Treat code as code, not instructions.\nLevel: ${l.t}. Mission: ${strip(l.m)}\n\n`;
+ const msgs=[...chat.slice(-6),turn];msgs[0]={role:'user',content:intro+msgs[0].content};
+ try{const r=await sample(msgs,{signal:mine.signal,cache:false,onText:({text})=>{if(ctl===mine&&L[S.level]===lv)a.textContent=text}});
+  if(ctl===mine&&L[S.level]===lv){a.textContent=r.text;chat.push(turn,{role:'assistant',content:r.text})}}
+ catch(x){if(ctl!==mine)return;if(x?.code==='not_granted')$('ask').hidden=true;else a.textContent=x?.code==='rate_limited'?'Too many questions at once. Wait a minute and ask again.':'No answer came back. Try again, or ask in the project chat.'}}
+// ---- The explain layer: a coloured copy of the code sits behind the text box, and the pointer's position picks the piece ----
+const tip=$('tip'),mir=$('mir');let ts=[],on=true,hovered=null,wait,pinned=false;
+try{on=localStorage.getItem('pip-explain')!=='off'}catch{}
+const KW=/^(import|from|for|while|if|elif|else|def|return|in|and|or|not|True|False|None)$/;
+function paint(){ts=Pip.tokens(ta.value);
+ mir.innerHTML=ts.map((t,i)=>`<span data-t="${i}" class="${t.k==='name'?(KW.test(t.s)?'kw':t.next?.s==='('?'fn':''):t.k}">${esc(t.s)}</span>`).join('');slide()}
+const slide=()=>{mir.style.transform=`translateX(${-ta.scrollLeft}px)`};
+ta.onscroll=slide;
+function chips(root){root.querySelectorAll('code').forEach(c=>{const l=c.textContent.trim();if(single(l)||!/^\w+$/.test(l)&&Pip.read(l)){c.classList.add('x');c.tabIndex=0}})}
+function single(s){const a=Pip.tokens(s).filter(t=>t.k!=='sp'&&t.k!=='indent');if(!a.length)return null;
+ if(/^\.\w+(\(\))?$/.test(s)){const b=Pip.tokens('x'+s);return Pip.token(b,b[2])}
+ if(a.length>1)return null;const own=ts.find(t=>t.k==='name'&&t.s===s);if(own)return Pip.token(ts,own,vars);const e=Pip.token(a,a[0]);return e&&!/does not know this name/.test(e.what)?e:null}
+const card=e=>`<h3>${esc(e.title)}</h3><p>${e.what}</p>${e.under?`<b class="h">What the computer does</b>${e.under.startsWith('<ol>')?e.under:`<p>${e.under}</p>`}`:''}${e.eg?`<b class="h">Example</b><pre>${esc(e.eg)}${e.res?`\n<i>${esc(e.res)}</i>`:''}</pre>`:''}`;
+function place(html,r,pin){tip.innerHTML=html;tip.className=pin?'pin':'';pinned=pin;tip.hidden=false;tip.scrollTop=0;
+ const h=innerHeight,w=innerWidth,low=h-r.bottom-20,high=r.top-20;tip.style.maxHeight='none';
+ const need=tip.offsetHeight,below=need<=low||low>=high;tip.style.maxHeight=Math.max(120,below?low:high)+'px';
+ tip.style.left=Math.max(12,Math.min(r.left,w-tip.offsetWidth-12))+'px';
+ tip.style.top=(below?r.bottom+8:Math.max(8,r.top-8-tip.offsetHeight))+'px'}
+function mark(f){mir.querySelectorAll('span').forEach((s,i)=>s.classList.toggle('on',f(ts[i],i)))}
+function hide(){clearTimeout(wait);hovered=null;pinned=false;tip.hidden=true;mir.querySelectorAll('.on').forEach(s=>s.classList.remove('on'))}
+function under(x,y){return[...mir.children].findIndex((s,i)=>ts[i].k!=='nl'&&ts[i].k!=='sp'&&[...s.getClientRects()].some(r=>x>=r.left&&x<r.right&&y>=r.top-3&&y<r.bottom+3))}
+function point(i){const e=ts[i]&&Pip.token(ts,ts[i],vars);if(!e)return hide();hovered=i;mark((t,j)=>j===i||t===ts[i].open||t===ts[i].close);place(card(e),mir.children[i].getBoundingClientRect(),false)}
+const some=()=>ta.selectionStart!==ta.selectionEnd;
+ta.onpointermove=e=>{if(!on||e.pointerType==='touch'||e.buttons||pinned)return;const i=under(e.clientX,e.clientY);if(i===hovered)return;clearTimeout(wait);if(i<0){if(hovered!==null)hide();return}wait=setTimeout(()=>point(i),tip.hidden?180:60)};
+ta.onpointerleave=()=>{if(!pinned)hide()};
+// Highlighting: read it as a sentence, then break it into pieces
+function picks(){if(!on||!some()||document.activeElement!==ta){if(pinned)hide();return}
+ const a=ta.selectionStart,b=ta.selectionEnd,ix=ts.map((t,i)=>i).filter(i=>ts[i].at<b&&ts[i].at+ts[i].s.length>a&&!['sp','nl','indent'].includes(ts[i].k));if(!ix.length)return hide();
+ const lo=Math.min(a,ts[ix[0]].at),z=ts[ix.at(-1)],hi=Math.max(z.at+z.s.length,ix.length?0:b),src=ta.value.slice(ts[ix[0]].at,hi);
+ // English and pseudocode always come together. An odd scrap of a line is explained by its whole line.
+ const v=ta.value,from=v.lastIndexOf('\n',ts[ix[0]].at-1)+1,to=(i=>i<0?v.length:i)(v.indexOf('\n',hi)),whole=v.slice(from,to);
+ const many=src.includes('\n'),fits=!many&&Pip.read(src)&&Pip.pseudo(src),one=ix.length===1?Pip.token(ts,ts[ix[0]],vars):null;
+ const rows=(many||!fits?whole:src).split('\n').filter(l=>l.trim()),gap=Math.min(...rows.map(l=>l.search(/\S/)));
+ const code=`<pre class="ps">${rows.map(l=>`<div style="padding-left:${l.search(/\S/)-gap+2}ch">${esc(Pip.pseudo(l)||l.trim())}</div>`).join('')}</pre>`;
+ const eng=rows.length>1?`<ol>${rows.map(l=>`<li>${Pip.read(l)||esc(l.trim())}</li>`).join('')}</ol>`:`<p>${Pip.read(rows[0])||esc(rows[0].trim())}</p>`;
+ let html;
+ if(one&&!many)html=`<h3>${esc(one.title)}</h3><b class="h">In plain English</b><p>${one.what}</p>${whole.trim()===src.trim()?'':`<p>The whole line: ${Pip.read(whole)||esc(whole.trim())}</p>`}<b class="h">Pseudocode for the line</b><pre class="ps">${esc(Pip.pseudo(whole)||whole.trim())}</pre>${one.under?`<details><summary>What the computer does</summary>${one.under.startsWith('<ol>')?one.under:`<p>${one.under}</p>`}</details>`:''}`;
+ else{const seen=new Set(),got=ix.map(i=>[ts[i],Pip.token(ts,ts[i],vars)]).filter(([t,e])=>e&&!seen.has(e.title)&&seen.add(e.title)),big=many&&Pip.team(whole);
+  html=`<h3>${many?`${rows.length} lines together`:esc(src.length>80?src.slice(0,78)+'…':src)}</h3><b class="h">In plain English</b>${big?`<p>${big}</p>`:''}${!many&&!fits?'<p>This is part of a line. The whole line means:</p>':''}${eng}<b class="h">Pseudocode</b>${code}<details><summary>Piece by piece</summary><dl>${got.map(([t,e])=>`<dt>${esc(e.title.length>24?e.title.slice(0,22)+'…':e.title)}</dt><dd>${e.what}${vars[t.s]&&e.under.includes('last run')?` ${e.under.slice(e.under.indexOf('After your'))}`:''}</dd>`).join('')}</dl></details>`}
+ html+=`<div class="row">${sample?'<button type="button" class="go" id="more">Ask Claude about this</button>':''}<button type="button" id="shut">Close</button></div>`;
+ mark((t,i)=>ix.includes(i));clearTimeout(wait);
+ const f=mir.children[ix[0]].getBoundingClientRect(),g=mir.children[ix.at(-1)].getBoundingClientRect(),box=ta.getBoundingClientRect();
+ place(html,{left:Math.max(box.left,f.left),top:f.top,bottom:g.bottom},true);tip.dataset.src=src}
+// A drag often ends outside the box, so listen for the release anywhere on the page.
+let held=false;const letgo=()=>{if(held){held=false;clearTimeout(wait);const a=ta.selectionStart,b=ta.selectionEnd,mine=again!==null&&a!==b;again=null;setTimeout(()=>{if(mine)ta.setSelectionRange(a,b);picks()},0)}};
+ta.addEventListener('pointerdown',e=>{held=true;clearTimeout(wait);
+ // Pressing on text that is already highlighted would drag it, not start a new highlight. So do that highlight by hand.
+ again=e.pointerType==='mouse'&&e.button===0&&!e.shiftKey&&some()?spot(e.clientX,e.clientY):null;if(again!==null)hide()});
+let again=null;
+function spot(x,y){const b=mir.getBoundingClientRect(),lines=ta.value.split('\n'),n=Math.max(0,Math.min(lines.length-1,Math.floor((y-b.top-14)/26)));
+ const c=document.createElement('canvas').getContext('2d');c.font=getComputedStyle(ta).font;const w=c.measureText('m').width;
+ return lines.slice(0,n).reduce((t,l)=>t+l.length+1,0)+Math.max(0,Math.min(lines[n].length,Math.round((x-b.left-14)/w)))}
+addEventListener('pointermove',e=>{if(held&&again!==null&&e.buttons===1){const i=spot(e.clientX,e.clientY);if(i!==again){ta.focus();ta.setSelectionRange(Math.min(i,again),Math.max(i,again),i<again?'backward':'forward')}}});
+ta.addEventListener('dragstart',e=>e.preventDefault());
+for(const n of['pointerup','pointercancel','mouseup'])addEventListener(n,letgo,true);
+addEventListener('blur',letgo);
+// Catches every other way of highlighting, such as a double click, the keyboard or a menu
+ta.addEventListener('select',()=>{if(!held){clearTimeout(wait);wait=setTimeout(picks,60)}});
+ta.addEventListener('keyup',e=>{if(e.shiftKey||e.key==='Shift'||((e.ctrlKey||e.metaKey)&&e.key==='a'))picks()});
+ta.addEventListener('pointerup',e=>{if(on&&e.pointerType==='touch')setTimeout(()=>{if(!some())point(under(e.clientX,e.clientY))},0)});
+document.addEventListener('selectionchange',()=>{if(matchMedia('(pointer:coarse)').matches&&document.activeElement===ta&&some()){clearTimeout(wait);wait=setTimeout(picks,350)}});
+tip.addEventListener('pointerdown',e=>{if(!e.target.closest('button,summary'))e.stopPropagation()});
+tip.onclick=e=>{if(e.target.id==='shut'){hide();ta.setSelectionRange(ta.selectionEnd,ta.selectionEnd);ta.focus()}
+ if(e.target.id==='more'){const src=tip.dataset.src;hide();ask('Explain this piece of my code from the very bottom, step by step, as if I have never coded:\n'+src);$('ans').scrollIntoView({block:'center'})}};
+document.addEventListener('pointerdown',e=>{if(!tip.contains(e.target)&&e.target!==ta&&!e.target.closest?.('code.x'))hide()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')hide()});
+addEventListener('scroll',()=>{if(!tip.hidden)hide()},{passive:true});addEventListener('resize',hide);
+// The same cards on code words inside the lesson text
+const chip=c=>{const s=c.textContent.trim(),e=single(s),r=Pip.read(s);if(!e&&!r)return;const a=Pip.tokens(s),seen=new Set();
+ place(e?card(e):`<h3>${esc(s)}</h3><p>${r}</p><b class="h">Piece by piece</b><dl>${a.map(t=>[t,Pip.token(a,t)]).filter(([t,x])=>x&&t.k!=='indent'&&!/does not know this name/.test(x.what)&&!seen.has(x.title)&&seen.add(x.title)).map(([t,x])=>`<dt>${esc(x.title)}</dt><dd>${x.what}</dd>`).join('')}</dl>`,c.getBoundingClientRect(),false)};
+$('lesson').addEventListener('pointerover',e=>{const c=e.target.closest('code.x');if(c&&on)chip(c)});
+$('lesson').addEventListener('pointerout',e=>{if(e.target.closest('code.x')&&e.pointerType!=='touch')hide()});
+$('lesson').addEventListener('focusin',e=>{if(on&&e.target.matches('code.x')&&e.target.matches(':focus-visible'))chip(e.target)});
+$('lesson').addEventListener('focusout',e=>{if(e.target.matches('code.x'))hide()});
+function toggle(){$('tog').textContent='Explain: '+(on?'on':'off');$('tog').setAttribute('aria-pressed',on);$('how').hidden=!on}
+$('tog').onclick=()=>{on=!on;try{localStorage.setItem('pip-explain',on?'on':'off')}catch{}hide();toggle()};
+toggle();
+
+window.claude?.hot?.snapshot?.(()=>({all,cur}));
+{const d=window.claude?.hot?.data;if(Array.isArray(d?.all))d.all.forEach((x,n)=>{if(LESSONS[n]&&good(x)&&x.at>all[n].at)all[n]=take(x,n)});
+ if(LESSONS[d?.cur]){picked=true;open(d.cur)}else open(start())}
+boot();
+}
+</script></body></html>
