@@ -116,11 +116,12 @@ function token(ts, t, vars = {}) {
   if (t.k === 'str') return mk('A string', ['Text. Python keeps the letters exactly as they are and does not try to run them.', `The quotes mark where it starts and ends, and are not part of it. Each letter is stored as a number. ${s.length > 2 && /^"[ -~]/.test(s) ? `The first one here, ${q(s[1])}, is number ${s.charCodeAt(1)}.` : ''}`, 'len("cat")', '3']);
   if (t.k === 'op') {
     if (s === '(' || s === ')') return t.role === 'call' ? mk('( )', [`Round brackets after a name mean "do it now". What is between them is what you hand over.`, 'Python works out what is inside first, then starts the instruction with it. Empty brackets still matter: without them, nothing runs.', 'print("hi")', 'hi']) : mk('( )', ['Do this part of the sum first.', 'Same as in maths. Without them, multiplying and dividing go before adding.', '(1 + 2) * 3', '9']);
+    if ((s === '[' || s === ']') && t.role === 'index' && ts.some(x => x.s === ':' && x.in === (t.open || t))) return mk('[ : ]', ['Takes a slice: several things in a row, as a new list.', '<ol><li>Go to the position before the colon.</li><li>Copy items one by one.</li><li>Stop just <b>before</b> the position after the colon.</li></ol>With nothing before the colon it starts at the beginning. With nothing after it, it runs to the end.', 'pets = ["cat", "dog", "fish"]\npets[0:2]', "['cat', 'dog']"]);
     if (s === '[' || s === ']') return t.role === 'index' ? mk('[ ]', ['Square brackets after a name mean "get me one thing out of it".', 'For a list, you give a position. The slots sit side by side in memory, so Python jumps straight to the right one. For a dictionary, you give a label.', 'pets = ["cat", "dog"]\npets[1]', 'dog']) : mk('[ ]', ['Makes a list: things kept in order. With nothing inside, the list starts out empty.', 'Python sets aside a row of slots. Each slot holds a note of where the real item lives in memory.', 'pets = ["cat", "dog"]', 'a list of 2']);
     if (s === '{' || s === '}') return mk('{ }', ['Makes a dictionary: labels, each with a value. With nothing inside, it starts out empty.', 'Python turns each label into a number, called a hash, and that number says where to store it. So it can find a label without searching through all of them.', 'counts = {"cat": 2}\ncounts["cat"]', '2']);
     if (s === ':') return t.in?.role === 'dict' ? mk(':', ['Joins a label to its value.', 'The label is on the left. The value is on the right. A comma separates one pair from the next.', '{"cat": 2, "dog": 1}', 'cat is 2, dog is 1']) : t.in ? mk(':', ['Takes a slice: everything from one position up to another.', 'It stops <b>before</b> the second position, just like <code>range</code>.', '["a", "b", "c"][0:2]', "['a', 'b']"]) : mk(':', ['Says "the lines that belong to this come next".', 'The lines after it must start with four more spaces.', 'if 1 == 1:\n    print("yes")', 'yes']);
     if (s === '=') return t.in?.role === 'call' ? mk('= (a setting)', ['Sets an option of the instruction you are calling.', 'No box is made here. It only says which setting you mean.', 'print("the", end=" ")', '']) : mk('=', ['Puts what is on the right into the box named on the left.', '<ol><li>Work out the right side completely.</li><li>Stick the name on the left onto the result.</li></ol>It is an action, not a claim that two things are equal. If the name was already in use, it moves to the new thing.', 'n = 2\nn = n + 1\nprint(n)', '3']);
-    if (s === '-' && (!p || p.k === 'op' && !')]'.includes(p.s))) return mk('-', ['Makes the number negative.', 'As a position in a list, -1 means the last item.', '["a", "b"][-1]', 'b']);
+    if (s === '-' && (!p || p.k === 'op' && !')]'.includes(p.s))) return mk('-', ['Makes the number negative.', 'As a position in a list, it counts from the end: -1 is the last item and -2 is the one before it.', '["a", "b"][-1]', 'b']);
     return OPS[s] ? mk(s, OPS[s]) : null;
   }
   if (p?.s === '.') return DOT[s] ? mk('.' + s, DOT[s]) : mk('.' + s, [`A tool that belongs to the thing before the dot.`, 'Ask Claude below for the details.', '', '']);
@@ -142,14 +143,26 @@ function token(ts, t, vars = {}) {
 
 // Split "a, b(c, d)" at the outer commas only
 function parts(s) { const out = ['']; let d = 0, str = ''; for (const c of s) { if (str) { if (c === str) str = ''; } else if (c === '"' || c === "'") str = c; else if ('([{'.includes(c)) d++; else if (')]}'.includes(c)) d--; if (c === ',' && !d && !str) out.push(''); else out[out.length - 1] += c; } return out.map(x => x.trim()).filter(Boolean); }
+const count = n => /\d/.test(n) ? `${n} items` : `as many items as ${q(n)} says`;
 const N = '([A-Za-z_]\\w*)', rx = s => new RegExp('^' + s.replaceAll('N', N) + '$');
 const EXPR = [
   [/^"[^"]*"$|^'[^']*'$/, m => m[0].length === 3 && m[0][1] === ' ' ? 'a space' : `the text ${q(m[0].length > 44 ? m[0].slice(0, 40) + '…' + m[0].at(-1) : m[0])}`],
   [/^-?\d+(\.\d+)?$/, m => `the number ${m[0]}`],
   [/^\[\]$/, () => 'a new, empty list'], [/^\{\}$/, () => 'a new, empty dictionary'],
   [/^\{(.+)\}$/, m => `a dictionary with ${parts(m[1]).length} labels: ${parts(m[1]).map(q).join(', ')}`],
-  [/^\[(.+)\]$/, m => `a list of ${parts(m[1]).length} things`],
+  [/^\[(.+)\]$/, m => `a list of ${parts(m[1]).length === 1 ? 'one thing' : parts(m[1]).length + ' things'}`],
   [rx('N\\[N \\+ 1\\]'), m => `the item in ${q(m[1])} one place after position ${q(m[2])}`],
+  [rx('N\\[N:N \\+ (N|\\d+)\\]'), m => `${count(m[4])} from ${q(m[1])}, starting at position ${q(m[2])}`],
+  [rx('N\\[-(\\d+):\\]'), m => m[2] === '1' ? `the last item in ${q(m[1])}, as a list` : `the last ${m[2]} items in ${q(m[1])}`],
+  [rx('N\\[(\\d+):(\\d+)\\]'), m => `the items in ${q(m[1])} from position ${m[2]} up to, but not including, position ${m[3]}`],
+  [rx('N\\[(\\d+):\\]'), m => `everything in ${q(m[1])} from position ${m[2]} onwards`],
+  [rx('N\\[:(\\d+)\\]'), m => `the first ${m[2] === '1' ? 'item' : m[2] + ' items'} in ${q(m[1])}${m[2] === '1' ? ', as a list' : ''}`],
+  [rx('N\\[N \\+ (N|\\d+)\\]'), m => `the item in ${q(m[1])} that is ${/\d/.test(m[3]) ? m[3] : q(m[3])} places after position ${q(m[2])}`],
+  [/^" "\.join\((.+)\)$/, m => `${say(m[1])}, glued into one text with spaces between`],
+  [rx('round\\((.+), (\\d+)\\)'), m => `${say(m[1])}, rounded to ${m[2]} decimal places`],
+  [rx('N / len\\(N\\)'), m => `${q(m[1])} divided by how many items are in ${q(m[2])}`],
+  [rx('len\\(N\\) - N \\+ 1'), m => `the number of items in ${q(m[1])}, minus ${q(m[2])}, plus 1`],
+  [rx('len\\(N\\) - (N|[2-9])'), m => `the number of items in ${q(m[1])}, minus ${/\d/.test(m[2]) ? m[2] : q(m[2])}`],
   [rx('N\\[(-?\\d+)\\]'), m => m[2] === '-1' ? `the last item in ${q(m[1])}` : `the item at position ${m[2]} in ${q(m[1])}, counting from 0`],
   [rx('N\\[("[^"]*")\\]'), m => `the value stored under ${q(m[2])} in ${q(m[1])}`],
   [rx('N\\[N\\]'), m => m[2] === 'i' ? `the item at position ${q('i')} in ${q(m[1])}` : `the value stored under ${q(m[2])} in ${q(m[1])}`],
@@ -182,16 +195,20 @@ const LINES = [
   [/^def (\w+)\((.*)\):$/, m => `Make a function called ${q(m[1])}${m[2] ? ` that needs ${parts(m[2]).map(q).join(' and ')}` : ''}. The indented lines below are its instructions.`],
   [/^return (.+)$/, m => `Stop here and hand back ${say(m[1])}.`],
   [/^for (\w+) in range\(len\((\w+)\) - 1\):$/, m => `Visit each position in ${q(m[2])}, stopping before the last one. Each time, put the position number in ${q(m[1])} and run the indented lines.`],
+  [/^for (\w+) in range\(len\((\w+)\) - (\w+)\):$/, m => `Visit each position in ${q(m[2])}, stopping ${/\d/.test(m[3]) ? m[3] : q(m[3])} places early so there is always a word left to look at. Each time, put the position number in ${q(m[1])} and run the indented lines.`],
+  [/^for (\w+) in range\((\d+), (\d+)\):$/, m => `Count from ${m[2]} up to, but not including, ${m[3]}. Each time, put the number in ${q(m[1])} and run the indented lines.`],
   [/^for (\w+) in range\((\d+)\):$/, m => `Run the indented lines ${m[2]} times. ${q(m[1])} keeps count, starting from 0.`],
   [/^for (\w+) in range\((.+)\):$/, m => `Count from 0 up to, but not including, ${say(m[2])}. Each time, put the number in ${q(m[1])} and run the indented lines.`],
   [/^for (\w+) in (.+):$/, m => `Go through ${q(m[2])} one item at a time. Each time, put the item in ${q(m[1])} and run the indented lines.`],
   [/^if (.+) == (\[\]|\{\}):$/, m => `Is ${q(m[1])} empty? If yes, run the indented lines. If no, skip them.`],
+  [/^if (\w+)\[(\w+):\2 \+ (\w+)\] == (\w+):$/, m => `Take ${count(m[3])} from ${q(m[1])}, starting at position ${q(m[2])}. Are they the same as the ones in ${q(m[4])}, in the same order? If yes, run the indented lines. If no, skip them.`],
   [/^if (.+) == (.+):$/, m => `Is ${say(m[1])} the same as ${say(m[2])}? If yes, run the indented lines. If no, skip them.`],
   [/^print\((.*)\)$/, m => { const a = parts(m[1]), e = a.findIndex(x => /^end\s*=/.test(x)), end = e >= 0 ? a.splice(e, 1)[0] : ''; return `Show ${a.map(say).join(', then ')}.${end ? ` Finish with ${say(end.replace(/^end\s*=\s*/, ''))} instead of starting a new line.` : ''}`; }],
   [/^(\w+)\.append\((.+)\)$/, m => `Work out ${say(m[2])}. Add the result to the end of ${q(m[1])}.`],
   [/^(\w+)\[(\w+)\] = \1\.get\(\2, 0\) \+ 1$/, m => `Add 1 to the count for ${q(m[2])} in ${q(m[1])}. If it is not there yet, start from 0.`],
   [/^(\w+)\[(.+?)\] = (.+)$/, m => /[(+*\/]/.test(m[3]) ? `Work out ${say(m[3])}. Store it in ${q(m[1])} under ${q(m[2])}.` : `Store ${say(m[3])} in ${q(m[1])} under ${q(m[2])}.`],
-  [/^(\w+) = (.+)$/, m => /^["'[{\d]|^\w+$/.test(m[2]) ? `Put ${say(m[2])} in the box named ${q(m[1])}.` : `Work out ${say(m[2])}. Put it in the box named ${q(m[1])}.`]
+  [/^(\w+) = \1 \+ 1$/, m => `Add 1 to the number in ${q(m[1])}.`],
+  [/^(\w+) = (.+)$/, m => /^["'[{\d]|^\w+$/.test(m[2]) && !/^" "\.join/.test(m[2]) ? `Put ${say(m[2])} in the box named ${q(m[1])}.` : `Work out ${say(m[2])}. Put it in the box named ${q(m[1])}.`]
 ];
 // A whole line, or a piece of one. Returns null when there is no plain reading for it.
 function read(line) {
@@ -208,6 +225,17 @@ const PEX = [
   [/^\[(.+)\]$/, m => 'a list of ' + parts(m[1]).map(ps).join(', ')],
   [rx('N\\[N \\+ 1\\]'), m => `the item after position ${m[2]} in ${m[1]}`],
   [rx('N\\[-1\\]'), m => `the last item in ${m[1]}`],
+  [rx('N\\[N:N \\+ (N|\\d+)\\]'), m => `the ${m[4]} items from position ${m[2]} in ${m[1]}`],
+  [rx('N\\[-(\\d+):\\]'), m => `the last ${m[2] === '1' ? 'item' : m[2] + ' items'} in ${m[1]}`],
+  [rx('N\\[(\\d+):(\\d+)\\]'), m => `the items from position ${m[2]} up to, not including, ${m[3]} in ${m[1]}`],
+  [rx('N\\[(\\d+):\\]'), m => `everything from position ${m[2]} onwards in ${m[1]}`],
+  [rx('N\\[:(\\d+)\\]'), m => `the first ${m[2] === '1' ? 'item' : m[2] + ' items'} in ${m[1]}, as a list`],
+  [rx('N\\[N \\+ (N|\\d+)\\]'), m => `the item ${m[3]} places after position ${m[2]} in ${m[1]}`],
+  [/^" "\.join\((.+)\)$/, m => `${ps(m[1])}, joined with spaces`],
+  [rx('round\\((.+), (\\d+)\\)'), m => `${ps(m[1])}, rounded to ${m[2]} decimal places`],
+  [rx('N / len\\(N\\)'), m => `${m[1]} divided by the number of items in ${m[2]}`],
+  [rx('len\\(N\\) - N \\+ 1'), m => `(number of items in ${m[1]}) minus ${m[2]} plus 1`],
+  [rx('len\\(N\\) - (N|[2-9])'), m => `(number of items in ${m[1]}) minus ${m[2]}`],
   [rx('N\\[(\\d+|i)\\]'), m => `the item at position ${m[2]} in ${m[1]}`],
   [rx('N\\[(N|"[^"]*")\\]'), m => `the value for ${m[2]} in ${m[1]}`],
   [rx('len\\(N\\) - 1'), m => `(number of items in ${m[1]}) minus 1`],
@@ -239,14 +267,18 @@ const PLINES = [
   [/^return (.+)$/, m => `GIVE BACK ${ps(m[1])}`],
   [/^for (\w+) in range\(len\((\w+)\) - 1\):$/, m => `FOR each position ${m[1]} in ${m[2]}, except the last:`],
   [/^for (\w+) in range\(len\((\w+)\)\):$/, m => `FOR each position ${m[1]} in ${m[2]}:`],
+  [/^for (\w+) in range\(len\((\w+)\) - (\w+)\):$/, m => `FOR each position ${m[1]} in ${m[2]}, except the last ${m[3]}:`],
+  [/^for (\w+) in range\((\d+), (\d+)\):$/, m => `FOR each number ${m[1]} from ${m[2]} up to, not including, ${m[3]}:`],
   [/^for (\w+) in range\((\d+)\):$/, m => `REPEAT ${m[2]} times:`],
   [/^for (\w+) in range\((.+)\):$/, m => `FOR each number ${m[1]} from 0 up to, not including, ${ps(m[2])}:`],
   [/^for (\w+) in (.+):$/, m => `FOR each ${m[1]} in ${ps(m[2])}:`],
+  [/^if (\w+)\[(\w+):\2 \+ (\w+)\] == (\w+):$/, m => `IF the ${m[3]} items from position ${m[2]} in ${m[1]} are the same as ${m[4]}:`],
   [/^if (.+):$/, m => `IF ${ps(m[1])}:`], [/^else:$/, () => 'OTHERWISE:'],
   [/^print\((.*)\)$/, m => { const a = parts(m[1]), e = a.findIndex(x => /^end\s*=/.test(x)); if (e >= 0) a.splice(e, 1); return `SHOW ${a.map(ps).join(', then ')}${e >= 0 ? ', and stay on the same line' : ''}`; }],
   [/^(\w+)\.append\((.+)\)$/, m => `ADD ${ps(m[2])} to the end of ${m[1]}`],
   [/^(\w+)\[(\w+)\] = \1\.get\(\2, 0\) \+ 1$/, m => `ADD 1 to the count for ${m[2]} in ${m[1]} (start at 0 if new)`],
   [/^(\w+)\[(.+?)\] = (.+)$/, m => `SET the value for ${m[2]} in ${m[1]} to ${ps(m[3])}`],
+  [/^(\w+) = \1 \+ 1$/, m => `ADD 1 to ${m[1]}`],
   [/^(\w+) = (.+)$/, m => `SET ${m[1]} to ${ps(m[2])}`]
 ];
 // One line or expression as pseudocode, or null if there is no good reading
@@ -258,6 +290,14 @@ function pseudo(line) {
 }
 // What several highlighted lines do as a team. The most specific match comes first.
 const TEAMS = [
+  [/def next_word\(sentence, temperature\)[\s\S]*random\.choices/, () => 'Given the sentence so far, choose the next word. Look back two words. If that pair was never seen, look back one. If that fails too, pick any word. Otherwise turn the counts into weights and pick one.'],
+  [/def share_seen_once[\s\S]*once \/ len/, () => 'Cut the text into every group of this many words, count each group, and work out what share of them turned up only once.'],
+  [/def count_after\((pair|recent)\)[\s\S]*\.get\(/, m => `A reusable tool. Give it ${m[1] === 'pair' ? 'two words' : 'any number of words'} in a row, and it counts which words came straight after them.`],
+  [/for turn in range\((\d+)\):[\s\S]*\.append\(next_word\(/, m => `Choose a next word, add it to the end of the sentence, and repeat ${m[1]} times. This is the part that writes.`],
+  [/for i in range[\s\S]*group = " "[\s\S]*\.get\(/, () => 'Cut out every group of words this long and keep a running count of how often each one appears.'],
+  [/for group in counts:[\s\S]*once \+ 1/, () => 'Go through the groups and count the ones that turned up exactly once.'],
+  [/for i in range[\s\S]*if words\[i:i \+ \w+\] == (\w+):[\s\S]*\.get\(/, m => `Look through the text for the words held in ${q(m[1])}. Each time they turn up together, add one to the count of the word after them.`],
+  [/for i in range[\s\S]*if words\[i:i \+ \w+\] == (\w+):[\s\S]*print\(/, m => `Look through the text for the words held in ${q(m[1])}. Each time they turn up together, show the word after them.`],
   [/def next_word\(word, temperature\)[\s\S]*random\.choices/, () => 'Given a word, choose what comes next. Count what followed it, turn those counts into weights using the temperature, then pick one. If nothing ever followed it, pick any word.'],
   [/def next_word\((\w+)\)[\s\S]*random\.choice\(followers\)/, () => 'Given a word, collect every word that ever came after it, then pick one at random. If there are none, pick any word.'],
   [/def (\w+)\((\w+)\):[\s\S]*words\[i \+ 1\][\s\S]*\.get\(/, m => `A reusable tool. Give it a word, and it counts which words came straight after that word.`],

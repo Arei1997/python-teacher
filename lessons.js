@@ -134,8 +134,8 @@ const L2=[
  near:(o,s)=>{const t=(s.match(/^memory\s*=\s*["'](.*)["']/m)||[,''])[1].split(/\s+/).filter(Boolean);return t.join(' ')===TWINKLE?'It works. Now swap in your own text on line 3.':t.length<20?`Your text has ${t.length} words. It needs at least 20.`:'Every word in your text appears only once. Repeat a few so there are real choices to make.'},
  h:['Song choruses and nursery rhymes work well, because they repeat. Keep it all on one line between the quotes.','Take any <code>"</code> marks out of your text. Small letters throughout help, since "The" and "the" count as different words.'],
  a:null,
- w:'Your model now trains, works out chances, and picks with a temperature. A real model does those same steps, but it learns its chances with a neural network and looks back over far more than one word. Go back to the chat and tell Claude what you want to try next.'}
+ w:'Your model now trains, works out chances, and picks with a temperature. A real model does those same steps, but it learns its chances with a neural network and looks back over far more than one word. In lesson 3, yours starts to look back two.'}
 ];
 // key: where progress is kept in the browser. old: the key used before the game was renamed, read once so nobody loses work.
-const LESSONS=[{name:'Lesson 1: first words',key:'margin-notes-1',old:'pip-lesson-1',doc:'progress/lesson1',L:L1},{name:'Lesson 2: counting',key:'margin-notes-2',old:'pip-lesson-2',doc:'progress/lesson2',L:L2}];
+const LESSONS=[{name:'Lesson 1: first words',key:'margin-notes-1',old:'pip-lesson-1',doc:'progress/lesson1',L:L1},{name:'Lesson 2: counting',key:'margin-notes-2',old:'pip-lesson-2',doc:'progress/lesson2',L:L2},{name:'Lesson 3: look further back',key:'margin-notes-3',doc:'progress/lesson3',L:typeof module!=='undefined'?require('./lesson3.js'):L3}];
 if(typeof module!=='undefined')module.exports=LESSONS;
