@@ -1,4 +1,4 @@
-# Margin Notes
+# Python Teacher
 
 A small browser course for learning Python from zero. It looks like a code editor, with notes beside the code. You write Python to build a model that guesses the next word, which is the core idea behind large language models.
 
