@@ -1,10 +1,10 @@
-# Teach Pip to talk
+# Margin Notes
 
-A small browser game for learning Python from zero. You write Python to teach a parrot called Pip to guess the next word, which is the core idea behind large language models.
+A small browser course for learning Python from zero. It looks like a code editor, with notes beside the code. You write Python to build a model that guesses the next word, which is the core idea behind large language models.
 
 ## Play it
 
-The game needs to be served as a web page. Opening `index.html` straight from the folder won't start Python. If you have Python installed, run this in the folder:
+The course needs to be served as a web page. Opening `index.html` straight from the folder won't start Python. If you have Python installed, run this in the folder:
 
 ```
 python -m http.server
@@ -25,8 +25,11 @@ Each lesson has seven levels, with hints and mistakes explained in plain English
 
 ## Explain any code
 
+The notes panel beside the code follows you:
+
+- **Click** a line to get it in plain English and pseudocode, and to see where its result is used again.
 - **Point** at a piece of code to see what it does and what the computer does step by step.
-- **Highlight** a line or several to get plain English and pseudocode.
+- **Highlight** several lines to see what they do together.
 
 ## Files
 
@@ -40,4 +43,4 @@ To add a level, add an entry to `lessons.js` and run the check. It tells you if 
 ## Good to know
 
 - Progress is saved in your browser only.
-- The "Ask Claude" box appears only when the game runs as a Claude artifact. Everything else works without it.
+- The "Ask Claude" box appears only when the course runs as a Claude artifact. Everything else works without it.

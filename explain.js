@@ -1,6 +1,6 @@
-// The explain layer. Pip.tokens(src) cuts code into pieces, Pip.token(...) explains one piece,
-// Pip.read(line) says a whole line or expression in plain English. No page access here, so it can be tested alone.
-const Pip = (() => {
+// The explanations. Notes.tokens(src) cuts code into pieces, Notes.token(...) explains one piece,
+// Notes.read(line) says a whole line or expression in plain English. No page access here, so it can be tested alone.
+const Notes = (() => {
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const q = s => `<code>${esc(s)}</code>`;
 
@@ -23,7 +23,7 @@ False: ['The value for "no".', 'One of only two values a yes-or-no question can 
 None: ['The value for "nothing here".', 'A function with no <code>return</code> gives this back.', 'print(None)', 'None']
 };
 const BUILT = {
-print: ['Shows something on the screen. Here, Pip says it.', '<ol><li>Work out everything between the brackets.</li><li>Turn each thing into text.</li><li>Put a space between them.</li><li>Send it to the screen and start a new line.</li></ol>', 'print("the", 2)', 'the 2'],
+print: ['Shows something in the output.', '<ol><li>Work out everything between the brackets.</li><li>Turn each thing into text.</li><li>Put a space between them.</li><li>Send it to the screen and start a new line.</li></ol>', 'print("the", 2)', 'the 2'],
 len: ['Counts how many things are inside.', 'A list keeps its own length written down, so Python reads that number and does not count again.', 'len(["the", "cat", "sat"])', '3'],
 range: ['Counts for you: 0, 1, 2 and so on. It stops <b>before</b> the number you give it.', 'It does not build a long list. It remembers where it is and hands over one number each time the loop asks.', 'for i in range(3):\n    print(i)', '0\n1\n2'],
 sum: ['Adds up all the numbers.', 'It starts a running total at 0, then adds each number to it, one at a time.', 'sum([2, 1, 1])', '4'],
@@ -123,7 +123,7 @@ function token(ts, t, vars = {}) {
     if (s === '-' && (!p || p.k === 'op' && !')]'.includes(p.s))) return mk('-', ['Makes the number negative.', 'As a position in a list, -1 means the last item.', '["a", "b"][-1]', 'b']);
     return OPS[s] ? mk(s, OPS[s]) : null;
   }
-  if (p?.s === '.') return DOT[s] ? mk('.' + s, DOT[s]) : mk('.' + s, [`A tool that belongs to the thing before the dot.`, 'Highlight it and ask Claude for the details.', '', '']);
+  if (p?.s === '.') return DOT[s] ? mk('.' + s, DOT[s]) : mk('.' + s, [`A tool that belongs to the thing before the dot.`, 'Ask Claude below for the details.', '', '']);
   if (s === 'in') { const line = ts.filter(x => x.line === t.line && x.at < t.at); return line.some(x => x.s === 'for') ? mk('in', ['Says where the loop gets its items from.', 'Python asks the thing on the right for its next item, over and over, until it says there are no more.', 'for word in ["the", "cat"]:', '']) : mk('in', ['Asks "is this inside that?"', 'For a list, Python checks the items one by one. For a dictionary, it checks the labels.', '"cat" in ["the", "cat"]', 'True']); }
   if (WORDS[s]) return mk(s, WORDS[s]);
   if (ARGS[s] && n?.s === '=' && t.in?.role === 'call') return mk(s, ARGS[s]);
@@ -187,7 +187,7 @@ const LINES = [
   [/^for (\w+) in (.+):$/, m => `Go through ${q(m[2])} one item at a time. Each time, put the item in ${q(m[1])} and run the indented lines.`],
   [/^if (.+) == (\[\]|\{\}):$/, m => `Is ${q(m[1])} empty? If yes, run the indented lines. If no, skip them.`],
   [/^if (.+) == (.+):$/, m => `Is ${say(m[1])} the same as ${say(m[2])}? If yes, run the indented lines. If no, skip them.`],
-  [/^print\((.*)\)$/, m => { const a = parts(m[1]), e = a.findIndex(x => /^end\s*=/.test(x)), end = e >= 0 ? a.splice(e, 1)[0] : ''; return `Say ${a.map(say).join(', then ')}.${end ? ` Finish with ${say(end.replace(/^end\s*=\s*/, ''))} instead of starting a new line.` : ''}`; }],
+  [/^print\((.*)\)$/, m => { const a = parts(m[1]), e = a.findIndex(x => /^end\s*=/.test(x)), end = e >= 0 ? a.splice(e, 1)[0] : ''; return `Show ${a.map(say).join(', then ')}.${end ? ` Finish with ${say(end.replace(/^end\s*=\s*/, ''))} instead of starting a new line.` : ''}`; }],
   [/^(\w+)\.append\((.+)\)$/, m => `Work out ${say(m[2])}. Add the result to the end of ${q(m[1])}.`],
   [/^(\w+)\[(\w+)\] = \1\.get\(\2, 0\) \+ 1$/, m => `Add 1 to the count for ${q(m[2])} in ${q(m[1])}. If it is not there yet, start from 0.`],
   [/^(\w+)\[(.+?)\] = (.+)$/, m => /[(+*\/]/.test(m[3]) ? `Work out ${say(m[3])}. Store it in ${q(m[1])} under ${q(m[2])}.` : `Store ${say(m[3])} in ${q(m[1])} under ${q(m[2])}.`],
@@ -243,7 +243,7 @@ const PLINES = [
   [/^for (\w+) in range\((.+)\):$/, m => `FOR each number ${m[1]} from 0 up to, not including, ${ps(m[2])}:`],
   [/^for (\w+) in (.+):$/, m => `FOR each ${m[1]} in ${ps(m[2])}:`],
   [/^if (.+):$/, m => `IF ${ps(m[1])}:`], [/^else:$/, () => 'OTHERWISE:'],
-  [/^print\((.*)\)$/, m => { const a = parts(m[1]), e = a.findIndex(x => /^end\s*=/.test(x)); if (e >= 0) a.splice(e, 1); return `SAY ${a.map(ps).join(', then ')}${e >= 0 ? ', and stay on the same line' : ''}`; }],
+  [/^print\((.*)\)$/, m => { const a = parts(m[1]), e = a.findIndex(x => /^end\s*=/.test(x)); if (e >= 0) a.splice(e, 1); return `SHOW ${a.map(ps).join(', then ')}${e >= 0 ? ', and stay on the same line' : ''}`; }],
   [/^(\w+)\.append\((.+)\)$/, m => `ADD ${ps(m[2])} to the end of ${m[1]}`],
   [/^(\w+)\[(\w+)\] = \1\.get\(\2, 0\) \+ 1$/, m => `ADD 1 to the count for ${m[2]} in ${m[1]} (start at 0 if new)`],
   [/^(\w+)\[(.+?)\] = (.+)$/, m => `SET the value for ${m[2]} in ${m[1]} to ${ps(m[3])}`],
@@ -258,19 +258,26 @@ function pseudo(line) {
 }
 // What several highlighted lines do as a team. The most specific match comes first.
 const TEAMS = [
-  [/def next_word\(word, temperature\)[\s\S]*random\.choices/, () => 'Given a word, choose what to say next. Count what followed it, turn those counts into weights using the temperature, then pick one. If nothing ever followed it, pick any word.'],
+  [/def next_word\(word, temperature\)[\s\S]*random\.choices/, () => 'Given a word, choose what comes next. Count what followed it, turn those counts into weights using the temperature, then pick one. If nothing ever followed it, pick any word.'],
   [/def next_word\((\w+)\)[\s\S]*random\.choice\(followers\)/, () => 'Given a word, collect every word that ever came after it, then pick one at random. If there are none, pick any word.'],
   [/def (\w+)\((\w+)\):[\s\S]*words\[i \+ 1\][\s\S]*\.get\(/, m => `A reusable tool. Give it a word, and it counts which words came straight after that word.`],
-  [/for turn in range\((\d+)\):[\s\S]*print\((\w+)[\s\S]*next_word\(/, m => `Say a word, choose the next one, and repeat ${m[1]} times. This is the part that makes Pip talk.`],
+  [/for turn in range\((\d+)\):[\s\S]*print\((\w+)[\s\S]*next_word\(/, m => `Show a word, choose the next one, and repeat ${m[1]} times. This is the part that writes the sentence.`],
   [/for i in range[\s\S]*if words\[i\] == ([^:]+):[\s\S]*words\[i \+ 1\][\s\S]*\.get\(/, m => `Look through the text for ${m[1][0] === '"' ? q(m[1]) : `the word held in ${q(m[1])}`}. Each time it turns up, add one to the count of the word after it.`],
   [/for i in range[\s\S]*if words\[i\] == ([^:]+):[\s\S]*append\(words\[i \+ 1\]\)/, m => `Look through the text for ${m[1][0] === '"' ? q(m[1]) : `the word held in ${q(m[1])}`}. Each time it turns up, put the word after it into a list.`],
-  [/for i in range[\s\S]*if words\[i\] == ([^:]+):[\s\S]*print\(words\[i \+ 1\]\)/, m => `Look through the text for ${q(m[1])}. Each time it turns up, say the word after it.`],
+  [/for i in range[\s\S]*if words\[i\] == ([^:]+):[\s\S]*print\(words\[i \+ 1\]\)/, m => `Look through the text for ${q(m[1])}. Each time it turns up, show the word after it.`],
   [/for word in words:[\s\S]*\.get\(/, () => 'Read every word and keep a running count of how often each one appears.'],
   [/for (\w+) in counts:[\s\S]*\/ total/, () => 'Turn each count into a chance by dividing it by the total.'],
   [/for (\w+) in counts:[\s\S]*\*\* \(1 \/ temperature\)/, () => 'Turn each count into a weight. The temperature decides how much the big counts win by.'],
   [/memory = .*\n\s*words = memory\.split\(\)/, () => 'Store some text, then cut it into a list of words.']
 ];
 function team(src) { for (const [r, f] of TEAMS) { const m = src.match(r); if (m) return f(m); } return null; }
-return { tokens, token, read, pseudo, team, esc };
+// Which other lines use a name this line creates, as line numbers starting at 1
+function reused(src, n) {
+  const l = src.split('\n')[n] || '', m = l.match(/^\s*(?:def|for)\s+(\w+)/) || l.match(/^\s*(\w+)\s*=(?!=)/);
+  if (!m) return null;
+  const at = new Set(tokens(src).filter(t => t.k === 'name' && t.s === m[1] && t.line !== n && t.prev?.s !== '.').map(t => t.line + 1));
+  return { name: m[1], lines: [...at] };
+}
+return { tokens, token, read, pseudo, team, reused, esc };
 })();
-if (typeof module !== 'undefined') module.exports = Pip;
+if (typeof module !== 'undefined') module.exports = Notes;
