@@ -22,7 +22,7 @@ It also works on GitHub Pages: in the repository's settings, open Pages and choo
 | 2. Counting and chance | dictionaries, counting, probability, functions, fixing a bug, temperature |
 | 3. Look further back | slices, looking for pairs, writing whole functions, why counting runs out, backing off |
 
-Each lesson has seven levels, with hints and mistakes explained in plain English.
+Each lesson has seven levels, with hints and mistakes explained in plain English. The expected output is shown beside your own, so you know what to aim for without seeing the code.
 
 From lesson 3, a level is split into steps. A new idea gets all six: remember, predict, watch, build, write and use it. A level that practises something you know gets fewer.
 

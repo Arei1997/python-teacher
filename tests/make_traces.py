@@ -117,6 +117,17 @@ for level in LEVELS:
     if result:
         traces[level["f"]] = result
 
+# Every level shows what its finished code prints. Levels with a note (gn) are random or use the learner's own text.
+for level in json.loads(subprocess.check_output(["node", "-e", "console.log(JSON.stringify(require('./lessons.js').flatMap(x => x.L).map(({f, goal, gn, a}) => ({f, goal, gn, a}))))"], cwd=ROOT)):
+    if not level.get("goal"):
+        wrong.append(f"{level['f']}: does not say what it should print")
+    elif not level.get("gn"):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            exec(level["a"], {"__name__": "__main__"})
+        if out.getvalue().strip() != level["goal"]:
+            wrong.append(f"{level['f']}: the answer prints {out.getvalue().strip()!r}, but the lesson shows {level['goal']!r}")
+
 text = "// Made by tests/make_traces.py. Each step: l line, v what every name holds, c what changed, t note, at slice, x next word, o printed so far\nconst TRACES=" + json.dumps(traces, separators=(",", ":")) + ";\nif(typeof module!=='undefined')module.exports=TRACES;\n"
 target = ROOT / "traces.js"
 if "--check" in sys.argv:

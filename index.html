@@ -55,7 +55,8 @@ footer{border-top:1px solid var(--line);font-size:13px;color:#b4b8c0;gap:16px;wh
 #mir .on{background:#3d4d68}
 #out{flex:none;border-top:1px solid var(--line);min-height:170px;max-height:42%;overflow:auto;padding:12px 24px 16px}
 .lab{color:var(--soft);font-size:14px;font-weight:400}
-#say{margin:6px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:24px;max-height:240px;overflow:auto}
+#goal,#say{margin:6px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:24px;max-height:240px;overflow:auto}
+#goal{color:var(--str)}#gn{font-size:13px;margin-top:4px}
 #say:empty::before{content:"Press Run to see what your code does.";color:var(--soft);font-family:Inter,system-ui,sans-serif}
 .bars{display:grid;grid-template-columns:auto minmax(0,220px) auto;justify-content:start;gap:2px 14px;align-items:center;margin-top:8px;font:500 14px/22px var(--mono);color:var(--soft)}
 .bars div{height:8px;background:var(--key);border-radius:2px}
@@ -72,7 +73,7 @@ footer{border-top:1px solid var(--line);font-size:13px;color:#b4b8c0;gap:16px;wh
 .msg.ok{border-color:var(--str)}.msg.no{border-color:var(--bad)}
 .msg code{font-size:.92em;color:#fff;background:#ffffff12;border-radius:3px;padding:1px 5px}
 .dock{flex:none;max-height:52%;overflow:auto;border-top:1px solid var(--line);padding:12px 24px!important}
-.dock .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr));gap:6px 24px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr));gap:6px 24px}
 .go{border-color:var(--str)!important;color:var(--str)}
 .box{display:grid;grid-template-columns:96px minmax(0,1fr);font:500 14px/22px var(--mono);font-variant-ligatures:none;padding:2px 10px;border-left:2px solid transparent}
 .box b{font-weight:500;color:var(--key)}.box span{overflow-wrap:anywhere;white-space:pre-wrap}.box.new{background:var(--cur);border-color:var(--key)}.box .no{color:#8b8f99}
@@ -128,7 +129,7 @@ button{min-height:44px}
 <nav id="steps" aria-label="Steps in this level" hidden></nav>
 <div id="work"><div id="brief"><h2 id="title"></h2><div id="text"></div><div id="viz"></div><p id="task"></p></div>
 <div class="ed" id="ed"><div id="cur"></div><pre class="nums" id="nums" aria-hidden="true"></pre><div class="pane"><div id="mir" aria-hidden="true"></div><textarea id="code" aria-label="Your Python code" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea></div></div><div id="panel" hidden></div></div>
-<section id="out" aria-label="Output"><h2 class="lab">Output</h2><pre id="say" role="status"></pre><div id="bars"></div><div id="fb" role="status" hidden></div><div class="row"><button type="button" id="sol" hidden>Show an answer</button><button type="button" id="next" hidden></button></div></section>
+<section id="out" aria-label="Output"><div class="cols"><div><h2 class="lab">What it should print</h2><pre id="goal"></pre><p class="lab" id="gn"></p></div><div><h2 class="lab">Your output</h2><pre id="say" role="status"></pre><div id="bars"></div></div></div><div id="fb" role="status" hidden></div><div class="row"><button type="button" id="sol" hidden>Show an answer</button><button type="button" id="next" hidden></button></div></section>
 </main>
 <aside id="notes" aria-label="Notes on your code"><div id="note"></div>
 <form id="ask" hidden><p id="ans" hidden></p><label for="q" class="lab">Ask Claude about your code</label><div class="row"><input id="q" autocomplete="off" placeholder="What does split do?"><button id="send">Ask</button></div><button type="button" id="more">Explain what I'm on</button></form></aside>
@@ -241,7 +242,7 @@ function draw(){const l=L[S.level],w=writing(),see=w||on()==='Predict'||on()==='
  $('viz').innerHTML=l.viz==='tiles'?tiles('the cat sat on the mat'.split(' ')):l.viz==='step'?stepper():'';
  $('ed').hidden=!see;$('out').hidden=!w;$('panel').hidden=w;$('reset').hidden=!w;ta.readOnly=!w;
  ta.value=w?S.code[S.level]??l.s:l.prog||l.s;ta.setSelectionRange(0,0);ta.scrollLeft=0;size();
- $('say').textContent='';$('bars').innerHTML='';$('fb').hidden=$('sol').hidden=true;$('hint').disabled=!w;$('run').disabled=!w||!ready||busy;
+ $('goal').textContent=l.goal;$('gn').textContent=l.gn||'';$('say').textContent='';$('bars').innerHTML='';$('fb').hidden=$('sol').hidden=true;$('hint').disabled=!w;$('run').disabled=!w||!ready||busy;
  $('next').hidden=!S.done.includes(S.level)||lastStep()&&end();$('next').textContent=lastStep()?nextName():'Next step: '+stepsOf(l)[P+1];
  $('work').scrollTop=0;const dock=on()==='Watch';$('panel').classList.toggle('dock',dock);dock?$('mid').insertBefore($('panel'),$('out')):$('work').append($('panel'));
  if(w)$('panel').innerHTML='';else panel();chips($('text'));chips($('task'));note()}
@@ -285,7 +286,7 @@ const STEP={
    $('viz').innerHTML=t.v.words?tiles(JSON.parse(t.v.words.replace(/'/g,'"')),t.at||-1,t.x??-1):'';
    return`<div class="cols"><div><div class="row" style="margin-top:0">${btn('back','Back',st.t?'':'disabled')}${btn('fwd','Step',(fin?'disabled ':'')+'class="go"')}${btn('play',play?'Pause':'Play',fin?'disabled':'')}<span class="lab">${st.t+1} of ${T.length}</span></div><p class="msg" role="status">${esc(t.t)}</p>${fin?`<div class="msg ${st.guess===0?'ok':'no'}">${st.guess===null?'You skipped the guess this time. Try it next level.':l.g[st.guess][1]}</div>${onward()}`:''}</div><div>${names.map(k=>`<div class="box ${t.c.includes(k)?'new':''}"><b>${k}</b>${k in t.v?`<span>${esc(t.v[k])}</span>`:'<span class="no">not made yet</span>'}</div>`).join('')}<div class="box"><b style="color:var(--soft)">printed</b><span class="${t.o?'':'no'}">${esc(t.o||'nothing yet')}</span></div></div></div>`}},
  Build:{why:'Point at a piece to see what it does. Press Check to run your program in Python.',
-  text:()=>'<p>Put the program back together. Press a piece to add it, and press it again in your program to take it out. One piece does not belong.</p>',
+  text:l=>'<p>Put the program back together. Press a piece to add it, and press it again in your program to take it out. One piece does not belong.</p><p>The finished program prints:</p>'+`<pre class="msg">${esc(l.out)}</pre>`,
   html:l=>{const ps=pieceList(l);return`<div class="pcs"><div><h3>Pieces</h3>${mix(ps.length,l.f.length*31+5).filter(i=>!st.mine.includes(i)).map(i=>`<button type="button" data-add="${i}">${paintLine(ps[i])}</button>`).join('')}</div><div><h3>Your program</h3><div id="mine">${st.mine.map((i,n)=>`<button type="button" data-rm="${n}" class="${st.told?.at===n?'wrong':''}">${paintLine(ps[i])}</button>`).join('')}</div><div class="row">${btn('check',ready?'Check':'Loading Python…','class="go"'+(ready&&!busy&&st.mine.length?'':' disabled'))}${btn('clear','Clear',st.mine.length?'':'disabled')}</div><div class="msg ${st.told?.ok?'ok':'no'}" role="status">${st.told?st.told.m:''}</div>${st.told?.ok?onward():''}</div></div>`}},
  'Use it':{why:'This panel does the same counting as the code you wrote, on any text you give it. Nothing here is marked.',
   text:l=>l.use.t,
